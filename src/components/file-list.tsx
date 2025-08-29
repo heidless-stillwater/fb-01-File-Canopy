@@ -6,7 +6,7 @@ import { Upload } from "lucide-react";
 
 interface FileListProps {
   files: StoredFile[];
-  onDelete: (id: string) => void;
+  onDelete: (file: StoredFile) => void;
   onDownload: (file: StoredFile) => void;
 }
 

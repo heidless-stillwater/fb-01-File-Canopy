@@ -18,7 +18,7 @@ import {
 
 interface FileItemProps {
   file: StoredFile;
-  onDelete: (id: string) => void;
+  onDelete: (file: StoredFile) => void;
   onDownload: (file: StoredFile) => void;
 }
 
@@ -47,6 +47,7 @@ const getFileIcon = (mimeType: string): ComponentType<{ className?: string }> =>
 export function FileItem({ file, onDelete, onDownload }: FileItemProps) {
   const Icon = getFileIcon(file.type);
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const isProcessing = file.uploading || file.isRenaming || file.deleting;
 
   useEffect(() => {
     if (file.type.startsWith("image/") && file.file) {
@@ -56,6 +57,8 @@ export function FileItem({ file, onDelete, onDownload }: FileItemProps) {
       return () => {
         URL.revokeObjectURL(url);
       };
+    } else if (file.type.startsWith("image/") && file.downloadUrl) {
+      setThumbnailUrl(file.downloadUrl);
     }
   }, [file]);
 
@@ -64,7 +67,7 @@ export function FileItem({ file, onDelete, onDownload }: FileItemProps) {
     <Card className="group relative flex flex-col overflow-hidden transition-shadow duration-300 ease-in-out hover:shadow-lg">
       <CardHeader className="p-0">
         <div className="relative flex h-32 w-full items-center justify-center bg-muted/40">
-          {file.isRenaming ? (
+          {isProcessing && !thumbnailUrl ? (
             <Skeleton className="h-full w-full" />
           ) : thumbnailUrl ? (
             <img
@@ -76,15 +79,18 @@ export function FileItem({ file, onDelete, onDownload }: FileItemProps) {
           ) : (
             <Icon className="h-12 w-12 text-muted-foreground" />
           )}
-           {file.isRenaming && (
-            <div className="absolute inset-0 flex items-center justify-center bg-background/60">
+           {isProcessing && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/60 text-center">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <span className="mt-2 text-sm font-semibold">
+                {file.uploading ? 'Uploading...' : file.isRenaming ? 'Renaming...' : 'Deleting...'}
+              </span>
             </div>
           )}
         </div>
       </CardHeader>
       <CardContent className="flex-1 p-4">
-        {file.isRenaming ? (
+        {isProcessing && !file.deleting ? (
           <div className="space-y-2">
             <Skeleton className="h-5 w-4/5" />
             <Skeleton className="h-4 w-2/5" />
@@ -103,7 +109,7 @@ export function FileItem({ file, onDelete, onDownload }: FileItemProps) {
       <CardFooter className="flex justify-end p-2 pt-0">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8" disabled={file.isRenaming}>
+            <Button variant="ghost" size="icon" className="h-8 w-8" disabled={isProcessing}>
               <MoreVertical className="h-4 w-4" />
               <span className="sr-only">More options</span>
             </Button>
@@ -115,7 +121,7 @@ export function FileItem({ file, onDelete, onDownload }: FileItemProps) {
             </DropdownMenuItem>
             <DropdownMenuItem
               className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-              onClick={() => onDelete(file.id)}
+              onClick={() => onDelete(file)}
             >
               <Trash2 className="mr-2 h-4 w-4" />
               <span>Delete</span>
