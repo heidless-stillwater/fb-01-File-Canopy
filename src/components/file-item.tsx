@@ -1,7 +1,6 @@
 "use client";
 
 import type { ComponentType } from "react";
-import Image from "next/image";
 import {
   File, FileArchive, FileAudio, FileCode, FileImage, FileText, FileVideo, Download, Trash2, MoreVertical, Loader2
 } from "lucide-react";
@@ -55,11 +54,9 @@ export function FileItem({ file, onDelete, onDownload }: FileItemProps) {
           {file.isRenaming ? (
             <Skeleton className="h-full w-full" />
           ) : file.thumbnailUrl ? (
-            <Image
+            <img
               src={file.thumbnailUrl}
               alt={file.name}
-              width={200}
-              height={128}
               className="h-full w-full object-cover"
               data-ai-hint="file thumbnail"
             />
