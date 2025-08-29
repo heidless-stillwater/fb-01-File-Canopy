@@ -9,7 +9,6 @@ import {
   deleteObject,
   listAll,
   getMetadata,
-  copyObject,
 } from "firebase/storage";
 
 import { Button } from "@/components/ui/button";
@@ -73,7 +72,6 @@ export default function Home() {
 
       for (const file of Array.from(selectedFiles)) {
         const id = crypto.randomUUID();
-        const tempStoragePath = `files/temp_${id}_${file.name}`;
         
         const newFile: StoredFile = {
           id,
@@ -81,10 +79,9 @@ export default function Home() {
           file,
           size: file.size,
           type: file.type,
-          storagePath: tempStoragePath,
+          storagePath: '', // Will be set after renaming
           downloadUrl: "",
           isRenaming: true,
-          uploading: true,
         };
         newFileEntries.push(newFile);
       }
@@ -93,29 +90,25 @@ export default function Home() {
 
       for (const fileEntry of newFileEntries) {
         try {
-          const storageRef = ref(storage, fileEntry.storagePath);
-          await uploadBytes(storageRef, fileEntry.file!);
-
-          setFiles(prev =>
-            prev.map(f =>
-              f.id === fileEntry.id ? { ...f, uploading: false } : f
-            )
-          );
-          
+          // Step 1: Generate AI description first
           const dataUri = await fileToDataUri(fileEntry.file!);
           const { suggestedFileName } = await generateAiFileDescription({
             fileDataUri: dataUri,
             originalFileName: fileEntry.file!.name,
           });
 
+          setFiles(prev =>
+            prev.map(f =>
+              f.id === fileEntry.id ? { ...f, isRenaming: false, uploading: true, name: suggestedFileName } : f
+            )
+          );
+
+          // Step 2: Upload with the final name
           const newStoragePath = `files/${suggestedFileName}`;
-          const newStorageRef = ref(storage, newStoragePath);
+          const storageRef = ref(storage, newStoragePath);
+          await uploadBytes(storageRef, fileEntry.file!);
           
-          // To "rename", we copy the file to a new path and delete the old one.
-          await copyObject(newStorageRef, storageRef);
-          await deleteObject(storageRef);
-          
-          const downloadUrl = await getDownloadURL(newStorageRef);
+          const downloadUrl = await getDownloadURL(storageRef);
 
           setFiles(prev =>
             prev.map(f =>
@@ -123,10 +116,10 @@ export default function Home() {
                 ? {
                     ...f,
                     name: suggestedFileName,
-                    isRenaming: false,
                     storagePath: newStoragePath,
                     downloadUrl,
-                    id: newStoragePath,
+                    id: newStoragePath, // Use storage path as the new stable ID
+                    uploading: false,
                   }
                 : f
             )
@@ -184,7 +177,7 @@ export default function Home() {
         <FileCanopyLogo />
         <input
           type="file"
-          ref={fileInputRef}
+          ref={fileInputrRef}
           onChange={(e) => e.target.files && handleFileUpload(e.target.files)}
           className="hidden"
           multiple
