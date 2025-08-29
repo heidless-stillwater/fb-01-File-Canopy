@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentType } from "react";
+import { useState, useEffect, type ComponentType } from "react";
 import {
   File, FileArchive, FileAudio, FileCode, FileImage, FileText, FileVideo, Download, Trash2, MoreVertical, Loader2
 } from "lucide-react";
@@ -46,6 +46,19 @@ const getFileIcon = (mimeType: string): ComponentType<{ className?: string }> =>
 
 export function FileItem({ file, onDelete, onDownload }: FileItemProps) {
   const Icon = getFileIcon(file.type);
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (file.type.startsWith("image/") && file.file) {
+      const url = URL.createObjectURL(file.file);
+      setThumbnailUrl(url);
+
+      return () => {
+        URL.revokeObjectURL(url);
+      };
+    }
+  }, [file]);
+
 
   return (
     <Card className="group relative flex flex-col overflow-hidden transition-shadow duration-300 ease-in-out hover:shadow-lg">
@@ -53,9 +66,9 @@ export function FileItem({ file, onDelete, onDownload }: FileItemProps) {
         <div className="relative flex h-32 w-full items-center justify-center bg-muted/40">
           {file.isRenaming ? (
             <Skeleton className="h-full w-full" />
-          ) : file.thumbnailUrl ? (
+          ) : thumbnailUrl ? (
             <img
-              src={file.thumbnailUrl}
+              src={thumbnailUrl}
               alt={file.name}
               className="h-full w-full object-cover"
               data-ai-hint="file thumbnail"

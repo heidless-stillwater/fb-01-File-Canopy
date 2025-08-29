@@ -22,20 +22,11 @@ export default function Home() {
     setIsClient(true);
   }, []);
 
-  useEffect(() => {
-    // Cleanup object URLs on unmount
-    return () => {
-      files.forEach((file) => URL.revokeObjectURL(file.url));
-    };
-  }, [files]);
-
   const handleFileUpload = useCallback(async (selectedFiles: FileList) => {
     const newFileEntries: StoredFile[] = [];
 
     for (const file of Array.from(selectedFiles)) {
       const id = crypto.randomUUID();
-      const url = URL.createObjectURL(file);
-      const isImage = file.type.startsWith("image/");
       
       const newFile: StoredFile = {
         id,
@@ -43,8 +34,6 @@ export default function Home() {
         file,
         size: file.size,
         type: file.type,
-        url,
-        thumbnailUrl: isImage ? url : null,
         isRenaming: true,
       };
       newFileEntries.push(newFile);
@@ -85,10 +74,6 @@ export default function Home() {
 
   const handleDeleteFile = useCallback((id: string) => {
     setFiles((prevFiles) => {
-      const fileToDelete = prevFiles.find((f) => f.id === id);
-      if (fileToDelete) {
-        URL.revokeObjectURL(fileToDelete.url);
-      }
       return prevFiles.filter((f) => f.id !== id);
     });
     toast({
@@ -98,12 +83,14 @@ export default function Home() {
   }, [toast]);
 
   const handleDownloadFile = useCallback((file: StoredFile) => {
+    const url = URL.createObjectURL(file.file);
     const link = document.createElement("a");
-    link.href = file.url;
+    link.href = url;
     link.download = file.name;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   }, []);
 
   const handleUploadClick = () => {
